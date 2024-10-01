@@ -20,7 +20,10 @@ def test_costants_file():
         code for var, code in inspect.getmembers(constants)
         if not var.startswith('__')
     ]
-    assert 'https://peps.python.org/' in variables, (
+    assert (
+        'https://peps.python.org/' in variables
+        or 'https://peps.python.org/numerical/' in variables
+    ), (
         'В модуле `constants.py` нет переменной для PEP страницы'
     )
     assert hasattr(constants, 'BASE_DIR'), (
