@@ -1,3 +1,6 @@
+from io import BytesIO
+from zipfile import ZipFile
+
 import pytest
 import sys
 from pathlib import Path
@@ -55,6 +58,35 @@ def get_mock_adapter() -> Adapter:
         text='No, you are breathtaken!',
         status_code=200,
     )
+    adapter.register_uri(
+        'GET',
+        MAIN_DOC_URL + 'whatsnew/',
+        text=(
+            '<section id="what-s-new-in-python">'
+            '<div class="toctree-wrapper"><ul>'
+            '<li class="toctree-l1"><a href="3.12.html">Python 3.12</a></li>'
+            '</ul></div></section>'
+        ),
+    )
+    adapter.register_uri(
+        'GET', MAIN_DOC_URL + 'whatsnew/3.12.html',
+        text='<h1>Python 3.12</h1><dl><dt>Editor</dt><dd>Python Team</dd></dl>',
+    )
+    adapter.register_uri(
+        'GET', MAIN_DOC_URL + 'download.html',
+        text=(
+            '<table class="docutils"><tr><td>'
+            '<a href="archives/python-3.12-docs-pdf-a4.zip">PDF (A4)</a>'
+            '</td></tr></table>'
+        ),
+    )
+    archive = BytesIO()
+    with ZipFile(archive, 'w') as zip_file:
+        zip_file.writestr('README.txt', 'Python documentation fixture')
+    adapter.register_uri(
+        'GET', MAIN_DOC_URL + 'archives/python-3.12-docs-pdf-a4.zip',
+        content=archive.getvalue(),
+    )
     return adapter
 
 
@@ -63,6 +95,7 @@ def mount_mock_adapter(session: CachedSession) -> CachedSession:
     MOCK_PROTOCOLS = ['mock://', 'http+mock://', 'https+mock://']
     for protocol in MOCK_PROTOCOLS:
         session.mount(protocol, adapter)
+    session.mount(MAIN_DOC_URL, adapter)
     session.mock_adapter = adapter
     return session
 
@@ -83,7 +116,7 @@ def response_page(mock_session):
 
 @pytest.fixture
 def soup(response_page):
-    response = response_page(MAIN_DOC_URL + '/whatsnew')
+    response = response_page(MAIN_DOC_URL + 'whatsnew/')
     return BeautifulSoup(response, features='lxml')
 
 
